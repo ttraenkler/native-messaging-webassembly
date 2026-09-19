@@ -1,5 +1,4 @@
 #!/usr/bin/env -S /home/user/.cargo/bin/cargo -Zscript
-// CARGO_HOME=/media/user/1ba75ad8-75c6-46d3-a54c-05dc0ceb12b1/rust/.cargo RUSTUP_HOME=/media/user/1ba75ad8-75c6-46d3-a54c-05dc0ceb12b1/rust/.rustup  /media/user/1ba75ad8-75c6-46d3-a54c-05dc0ceb12b1/rust/.cargo/bin/rustc nm_rust_gemini.rs
 
 // https://gist.github.com/guest271314/c88d281572aadb2cc6265e3e9eb09810
 use std::io::{self, Read, Write};
