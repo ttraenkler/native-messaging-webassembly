@@ -210,8 +210,12 @@ const notes = `<p>This fork adds hosts to ${link("guest271314/native-messaging-w
 ${link("loopdive/js2", "js2")} to WebAssembly with linear memory, to WebAssembly with WasmGC, and to a native program.</li>
 <li><code>js2_linear_nm_nodejs</code>, <code>js2_gc_nm_nodejs</code>: guest271314's Node.js host, unchanged, compiled by js2.
 <code>nm_nodejs</code> is the same file in Node.js, with the flags of its first line.</li>
-<li><code>nm_c</code>, <code>nm_rust</code>: native programs, not under wasmtime.</li>
+<li><code>nm_c</code>, <code>nm_rust</code>: guest271314's native programs, not under wasmtime.</li>
+<li><code>nm_c_streaming</code>: a C host that works as js2's host does, for a fair comparison.</li>
 </ul>
+<p><strong>js2 is not faster than C.</strong> <code>nm_c</code> and <code>nm_rust</code> read the whole message into memory
+before they answer. js2's host passes it on in pieces of about 1 MiB, which takes less memory and less time. Compare
+<code>js2_native</code> with <code>nm_c_streaming</code> for the languages, and with <code>nm_c</code> for the two designs.</p>
 <p>Each run starts a new process. Wasmtime keeps the machine code of a module it has seen, so the best run does not
 include translating it. The authors of js2 maintain this fork${commit ? `; js2 is an unmerged branch at ${link(`loopdive/js2/commit/${commit}`, commit.slice(0, 10))}` : ""}.</p>`;
 const html = `<!doctype html>

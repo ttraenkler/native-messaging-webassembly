@@ -135,6 +135,7 @@ jobs:
         continue-on-error: true
         run: |
           gcc -O3 .hosts/nm_c.c -o nm_c
+          gcc -O3 ci/nm_c_streaming.c -o nm_c_streaming
           rustc -O .hosts/nm_rust.rs -o nm_rust
           # The flags of its own first line, with this machine's node.
           printf '#!/bin/sh\nexec env UV_THREADPOOL_SIZE=1 node --expose-gc --memory-saver-mode --v8-pool-size=1 --jitless --zero-unused-memory "%s/.hosts/nm_nodejs.js"\n' "$PWD" > nm_nodejs
@@ -153,7 +154,7 @@ jobs:
           hosts=$(ls nm_assemblyscript.wasm nm_c_wasi.wasm nm_cpp_wasi.wasm nm_go_wasi.wasm \
                      nm_tinygo_wasi.wasm nm_warpo.wasm nm_javy.wasm nm_rust_wasi.wasm \
                      nm_zig_wasi.wasm js2_linear.wasm js2_gc.wasm \
-                     js2_linear_nm_nodejs.wasm js2_gc_nm_nodejs.wasm js2_native nm_c nm_rust nm_nodejs 2>/dev/null || true)
+                     js2_linear_nm_nodejs.wasm js2_gc_nm_nodejs.wasm js2_native nm_c nm_c_streaming nm_rust nm_nodejs 2>/dev/null || true)
           if [ -z "$hosts" ]; then echo "No host .wasm built"; exit 1; fi
           echo "Benchmarking: $hosts"
           hosts=$(for h in $hosts; do echo "$PWD/$h"; done)
