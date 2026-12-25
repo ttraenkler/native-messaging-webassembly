@@ -26,7 +26,7 @@ jobs:
     env:
       WASI_SDK_VERSION: "24"
       WASI_SDK_PATH: /opt/wasi-sdk
-      JS2_REF: claude/wasi-block-exchange
+      JS2_REF: claude/native-messaging-bench
     steps:
       - uses: actions/checkout@v4
 
@@ -128,6 +128,7 @@ jobs:
           npx tsx scripts/build_js2.mts linear ../js2_linear.wasm "$host"
           npx tsx scripts/build_js2.mts wasi ../js2_gc.wasm "$host"
           npx tsx scripts/build_js2.mts linear ../js2_linear_nm_nodejs.wasm ../.hosts/nm_nodejs.js
+          npx tsx scripts/build_js2.mts wasi ../js2_gc_nm_nodejs.wasm ../.hosts/nm_nodejs.js
           npx tsx src/cli.ts "$host" --ir --native -o ../js2_native_build
           cp ../js2_native_build/nm_js2wasm_node_fs ../js2_native
       - name: Build native hosts
@@ -152,7 +153,7 @@ jobs:
           hosts=$(ls nm_assemblyscript.wasm nm_c_wasi.wasm nm_cpp_wasi.wasm nm_go_wasi.wasm \
                      nm_tinygo_wasi.wasm nm_warpo.wasm nm_javy.wasm nm_rust_wasi.wasm \
                      nm_zig_wasi.wasm js2_linear.wasm js2_gc.wasm \
-                     js2_linear_nm_nodejs.wasm js2_native nm_c nm_rust nm_nodejs 2>/dev/null || true)
+                     js2_linear_nm_nodejs.wasm js2_gc_nm_nodejs.wasm js2_native nm_c nm_rust nm_nodejs 2>/dev/null || true)
           if [ -z "$hosts" ]; then echo "No host .wasm built"; exit 1; fi
           echo "Benchmarking: $hosts"
           hosts=$(for h in $hosts; do echo "$PWD/$h"; done)

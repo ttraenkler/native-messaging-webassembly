@@ -208,7 +208,7 @@ const notes = `<p>This fork adds hosts to ${link("guest271314/native-messaging-w
 <ul>
 <li><code>js2_linear</code>, <code>js2_gc</code>, <code>js2_native</code>: one TypeScript host, compiled by
 ${link("loopdive/js2", "js2")} to WebAssembly with linear memory, to WebAssembly with WasmGC, and to a native program.</li>
-<li><code>js2_linear_nm_nodejs</code>: guest271314's Node.js host, unchanged, compiled by js2.
+<li><code>js2_linear_nm_nodejs</code>, <code>js2_gc_nm_nodejs</code>: guest271314's Node.js host, unchanged, compiled by js2.
 <code>nm_nodejs</code> is the same file in Node.js, with the flags of its first line.</li>
 <li><code>nm_c</code>, <code>nm_rust</code>: native programs, not under wasmtime.</li>
 </ul>
