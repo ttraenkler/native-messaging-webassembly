@@ -202,6 +202,18 @@ const tableHtml = (res) => {
 ${tbody}
 </tbody></table>`;
 };
+const commit = process.env.JS2_COMMIT;
+const link = (path, text) => `<a href="https://github.com/${path}">${text}</a>`;
+const notes = `<p>This fork adds hosts to ${link("guest271314/native-messaging-webassembly", "guest271314's benchmark")}:</p>
+<ul>
+<li><code>js2_linear</code>, <code>js2_gc</code>, <code>js2_native</code>: one TypeScript host, compiled by
+${link("loopdive/js2", "js2")} to WebAssembly with linear memory, to WebAssembly with WasmGC, and to a native program.</li>
+<li><code>js2_linear_nm_nodejs</code>: guest271314's Node.js host, unchanged, compiled by js2.
+<code>nm_nodejs</code> is the same file in Node.js, with the flags of its first line.</li>
+<li><code>nm_c</code>, <code>nm_rust</code>: native programs, not under wasmtime.</li>
+</ul>
+<p>Each run starts a new process. Wasmtime keeps the machine code of a module it has seen, so the best run does not
+include translating it. The authors of js2 maintain this fork${commit ? `; js2 is an unmerged branch at ${link(`loopdive/js2/commit/${commit}`, commit.slice(0, 10))}` : ""}.</p>`;
 const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Native Messaging WASI host benchmark</title>
@@ -225,6 +237,7 @@ round-trip is timed. Headless equivalent of the <code>connectNative</code> bench
 extension&rarr;host maximum). Lower <code>wall(s)</code> is faster; <code>peak(MB)</code> is the host
 process's peak RSS &mdash; at 64 MiB it separates streaming hosts (flat memory) from those that hold
 the whole body. Best of ${RUNS} runs.</p>
+${notes}
 ${results.map(tableHtml).join("\n")}
 <p class="meta">Generated ${generated} by <code>ci/benchmark.mjs</code> &middot; each table sorted fastest first.</p>
 </body></html>

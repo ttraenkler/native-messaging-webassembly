@@ -11,7 +11,7 @@ name: build-and-benchmark
 
 on:
   push:
-    branches: [main, ci/build-and-benchmark]
+    branches: [main, ci/build-and-benchmark, ci/js2-hosts]
   pull_request:
   workflow_dispatch:
 
@@ -26,6 +26,7 @@ jobs:
     env:
       WASI_SDK_VERSION: "24"
       WASI_SDK_PATH: /opt/wasi-sdk
+      JS2_REF: claude/wasi-block-exchange
     steps:
       - uses: actions/checkout@v4
 
@@ -46,8 +47,8 @@ jobs:
 
       - name: Install wasmtime
         run: |
-          curl -fsSL https://github.com/bytecodealliance/wasmtime/releases/download/v45.0.0/wasmtime-v45.0.0-x86_64-linux.tar.xz | tar -xJ
-          echo "$PWD/wasmtime-v45.0.0-x86_64-linux" >> "$GITHUB_PATH"
+          curl -fsSL https://github.com/bytecodealliance/wasmtime/releases/download/v52.0.1/wasmtime-v52.0.1-x86_64-linux.tar.xz | tar -xJ
+          echo "$PWD/wasmtime-v52.0.1-x86_64-linux" >> "$GITHUB_PATH"
 
       - name: Install wasi-sdk (for C / C++)
         continue-on-error: true
@@ -104,14 +105,39 @@ jobs:
         continue-on-error: true
         run: zig build-exe nm_zig.zig -O ReleaseSmall -target wasm32-wasi --name nm_zig_wasi
 
-      - name: Build nm_js2wasm
+      # js2 (https://github.com/loopdive/js2) from source: our own host on linear
+      # memory, on WasmGC and as a native program, and guest271314's Node.js host,
+      # unchanged, compiled to WebAssembly. JS2_REF is a branch that is not merged yet.
+      - name: Check out js2
+        uses: actions/checkout@v4
+        with: { repository: loopdive/js2, ref: "${{ env.JS2_REF }}", path: .js2 }
+      - name: Check out NativeMessagingHosts
+        uses: actions/checkout@v4
+        with: { repository: ttraenkler/NativeMessagingHosts, path: .hosts }
+      - uses: pnpm/action-setup@v4
+        with: { package_json_file: .js2/package.json }
+      - uses: actions/setup-node@v4
+        with: { node-version: "24" }
+      - name: Build js2 hosts
+        continue-on-error: true
+        working-directory: .js2
+        run: |
+          pnpm install --frozen-lockfile
+          host=examples/native-messaging/nm_js2wasm_node_fs.ts
+          cp ../ci/build_js2.mts scripts/
+          npx tsx scripts/build_js2.mts linear ../js2_linear.wasm "$host"
+          npx tsx scripts/build_js2.mts wasi ../js2_gc.wasm "$host"
+          npx tsx scripts/build_js2.mts linear ../js2_linear_nm_nodejs.wasm ../.hosts/nm_nodejs.js
+          npx tsx src/cli.ts "$host" --ir --native -o ../js2_native_build
+          cp ../js2_native_build/nm_js2wasm_node_fs ../js2_native
+      - name: Build native hosts
         continue-on-error: true
         run: |
-          # @loopdive/js2 ships its CLI built (dist/cli.js, gitignored), so clone
-          # and build the compiler from source rather than installing the bare repo.
-          git clone --depth 1 https://github.com/loopdive/js2 "$RUNNER_TEMP/js2"
-          (cd "$RUNNER_TEMP/js2" && bun install && bun run build)
-          node "$RUNNER_TEMP/js2/dist/cli.js" nm_js2wasm.ts --target wasi -o .
+          gcc -O3 .hosts/nm_c.c -o nm_c
+          rustc -O .hosts/nm_rust.rs -o nm_rust
+          # The flags of its own first line, with this machine's node.
+          printf '#!/bin/sh\nexec env UV_THREADPOOL_SIZE=1 node --expose-gc --memory-saver-mode --v8-pool-size=1 --jitless --zero-unused-memory "%s/.hosts/nm_nodejs.js"\n' "$PWD" > nm_nodejs
+          chmod +x nm_nodejs
 
       # ---- benchmark ----
       - name: List built hosts
@@ -125,10 +151,13 @@ jobs:
         run: |
           hosts=$(ls nm_assemblyscript.wasm nm_c_wasi.wasm nm_cpp_wasi.wasm nm_go_wasi.wasm \
                      nm_tinygo_wasi.wasm nm_warpo.wasm nm_javy.wasm nm_rust_wasi.wasm \
-                     nm_zig_wasi.wasm nm_js2wasm.wasm 2>/dev/null || true)
+                     nm_zig_wasi.wasm js2_linear.wasm js2_gc.wasm \
+                     js2_linear_nm_nodejs.wasm js2_native nm_c nm_rust nm_nodejs 2>/dev/null || true)
           if [ -z "$hosts" ]; then echo "No host .wasm built"; exit 1; fi
           echo "Benchmarking: $hosts"
-          node ci/benchmark.mjs "$(command -v wasmtime)" $hosts | tee bench.txt
+          hosts=$(for h in $hosts; do echo "$PWD/$h"; done)
+          export JS2_COMMIT="$(git -C .js2 rev-parse HEAD)"
+          node ci/benchmark.mjs ci/runner.sh $hosts | tee bench.txt
           { echo '## Native Messaging host benchmark'; echo; echo '```'; cat bench.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
@@ -140,20 +169,20 @@ jobs:
             bench.txt
             site/
 
-      # GitHub Pages results site. Deploy by default only from the upstream main
-      # branch, so forks can run CI without publishing Pages.
+      # GitHub Pages results site. Deploy by default only from this fork's main
+      # branch.
       - name: Configure Pages
-        if: github.repository == 'guest271314/native-messaging-webassembly' && github.ref == 'refs/heads/main'
+        if: github.repository == 'ttraenkler/native-messaging-webassembly' && github.ref == 'refs/heads/main'
         uses: actions/configure-pages@v5
       - name: Upload Pages artifact
-        if: github.repository == 'guest271314/native-messaging-webassembly' && github.ref == 'refs/heads/main'
+        if: github.repository == 'ttraenkler/native-messaging-webassembly' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v3
         with:
           path: site
 
   deploy-pages:
     needs: build-and-benchmark
-    if: github.repository == 'guest271314/native-messaging-webassembly' && github.ref == 'refs/heads/main'
+    if: github.repository == 'ttraenkler/native-messaging-webassembly' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
