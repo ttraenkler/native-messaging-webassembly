@@ -26,7 +26,7 @@ jobs:
     env:
       WASI_SDK_VERSION: "24"
       WASI_SDK_PATH: /opt/wasi-sdk
-      JS2_REF: claude/native-messaging-bench
+      JS2_REF: main
     steps:
       - uses: actions/checkout@v4
 
@@ -107,7 +107,7 @@ jobs:
 
       # js2 (https://github.com/loopdive/js2) from source: our own host on linear
       # memory, on WasmGC and as a native program, and guest271314's Node.js host,
-      # unchanged, compiled to WebAssembly. JS2_REF is a branch that is not merged yet.
+      # unchanged, compiled to WebAssembly. JS2_REF names the branch.
       - name: Check out js2
         uses: actions/checkout@v4
         with: { repository: loopdive/js2, ref: "${{ env.JS2_REF }}", path: .js2 }
