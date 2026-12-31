@@ -217,7 +217,7 @@ ${link("loopdive/js2", "js2")} to WebAssembly with linear memory, to WebAssembly
 before they answer. js2's host passes it on in pieces of about 1 MiB, which takes less memory and less time. Compare
 <code>js2_native</code> with <code>nm_c_streaming</code> for the languages, and with <code>nm_c</code> for the two designs.</p>
 <p>Each run starts a new process. Wasmtime keeps the machine code of a module it has seen, so the best run does not
-include translating it. The authors of js2 maintain this fork${commit ? `; js2 is an unmerged branch at ${link(`loopdive/js2/commit/${commit}`, commit.slice(0, 10))}` : ""}.</p>`;
+include translating it. The authors of js2 maintain this fork${commit ? `; js2 is its main branch at ${link(`loopdive/js2/commit/${commit}`, commit.slice(0, 10))}` : ""}.</p>`;
 const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Native Messaging WASI host benchmark</title>
